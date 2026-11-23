@@ -1,0 +1,173 @@
+grid-columns: 3
+grid-gap: 60
+
+col0: {
+  label: ""
+  style.fill: transparent
+  style.stroke: transparent
+  grid-columns: 1
+  grid-gap: 40
+  table: {
+    shape: sql_table
+    id: uuid {constraint: ["primary_key"]}
+    name: text
+    host_id: uuid {constraint: ["→ user"]}
+    max_players: int4
+    buy_in: int4
+    status: int4
+    created_at: timestamptz
+    minimum_bet: int4
+    ante: int4
+    bot_count: int2
+    raise_every_matches: int2
+    raise_pct: int2
+    updated_at: timestamptz
+  }
+  table_players: {
+    shape: sql_table
+    table_id: uuid {constraint: ["primary_key"; "→ table"]}
+    user_id: uuid {constraint: ["primary_key"; "→ user"]}
+    seat_number: int4
+    stack: int4
+    joined_at: timestamptz
+  }
+  match: {
+    shape: sql_table
+    id: uuid {constraint: ["primary_key"]}
+    table_id: uuid {constraint: ["→ table"]}
+    match_number: int4
+    pot: int4
+    winner_id: uuid {constraint: ["→ user"]}
+    started_at: timestamptz
+    ended_at: timestamptz
+    dealer_seat: int4
+  }
+  match_players: {
+    shape: sql_table
+    match_id: uuid {constraint: ["primary_key"; "→ match"]}
+    seat_number: int4 {constraint: ["primary_key"]}
+    user_id: uuid {constraint: ["→ user"]}
+    bot_name: text
+    net_result: int4
+    hand_rank: text
+    hand_history: jsonb
+    created_at: timestamptz
+  }
+}
+col1: {
+  label: ""
+  style.fill: transparent
+  style.stroke: transparent
+  grid-columns: 1
+  grid-gap: 40
+  user: {
+    shape: sql_table
+    id: uuid {constraint: ["primary_key"]}
+    username: text
+    balance: int4
+    role: int4
+    created_at: timestamptz
+    last_daily_reward_at: timestamptz
+    is_top_player: bool
+    avatar_url: text
+    settings: jsonb
+    current_streak: int4
+    is_guest: bool
+  }
+  friendship: {
+    shape: sql_table
+    id: uuid {constraint: ["primary_key"]}
+    sender_id: uuid {constraint: ["→ user"]}
+    receiver_id: uuid {constraint: ["→ user"]}
+    status: int4
+    created_at: timestamptz
+    updated_at: timestamptz
+  }
+  balance_log: {
+    shape: sql_table
+    id: int8 {constraint: ["primary_key"]}
+    user_id: uuid {constraint: ["→ user"]}
+    delta: int4
+    reason: text
+    admin_id: uuid {constraint: ["→ user"]}
+    created_at: timestamptz
+  }
+  match_log: {
+    shape: sql_table
+    id: uuid {constraint: ["primary_key"]}
+    match_id: uuid {constraint: ["→ match"]}
+    user_id: uuid {constraint: ["→ user"]}
+    action_type: int4
+    amount: int4
+    cards_discarded: int4
+    created_at: timestamptz
+    seat_number: int4
+  }
+  chat_message: {
+    shape: sql_table
+    id: int8 {constraint: ["primary_key"]}
+    table_id: uuid {constraint: ["→ table"]}
+    user_id: uuid {constraint: ["→ user"]}
+    body: text
+    created_at: timestamptz
+  }
+}
+col2: {
+  label: ""
+  style.fill: transparent
+  style.stroke: transparent
+  grid-columns: 1
+  grid-gap: 40
+  advert: {
+    shape: sql_table
+    id: uuid {constraint: ["primary_key"]}
+    created_by: uuid {constraint: ["→ user"]}
+    title: text
+    image_url: text
+    link_url: text
+    active: bool
+    created_at: timestamptz
+    reward_amount: int4
+  }
+  ad_claim: {
+    shape: sql_table
+    id: int8 {constraint: ["primary_key"]}
+    user_id: uuid {constraint: ["→ user"]}
+    ad_id: uuid {constraint: ["→ advert"]}
+    claimed_at: timestamptz
+  }
+  shop_item: {
+    shape: sql_table
+    id: uuid {constraint: ["primary_key"]}
+    name: text
+    cost: int4
+    asset_url: text
+    created_at: timestamptz
+    item_type: text
+  }
+  user_inventory: {
+    shape: sql_table
+    user_id: uuid {constraint: ["primary_key"; "→ user"]}
+    item_id: uuid {constraint: ["primary_key"; "→ shop_item"]}
+    acquired_at: timestamptz
+    is_equipped: bool
+  }
+  event: {
+    shape: sql_table
+    id: uuid {constraint: ["primary_key"]}
+    name: text
+    multiplier: numeric
+    expires_at: timestamptz
+    created_by: uuid {constraint: ["→ user"]}
+    created_at: timestamptz
+  }
+  support_ticket: {
+    shape: sql_table
+    id: int8 {constraint: ["primary_key"]}
+    user_id: uuid {constraint: ["→ user"]}
+    body: text
+    status: text
+    created_at: timestamptz
+    updated_at: timestamptz
+  }
+}

@@ -7,10 +7,10 @@
 \usepackage{longtable}
 \usepackage{subcaption}
 \usepackage{float}
+\usepackage{xcolor}
 
 %%%%% title information %%%%%%
-\title{CS482 Software Project: \\ 
-5-Draw Poker}
+\title{CS482 Software Project: 5-Draw Poker}
 \author{Cyrus McCollim, Heloisa Albuquerque, Charles Humphreys, Sean Triplett}
 \date{\today}
 
@@ -32,34 +32,24 @@
 
 % Comment out the bracketed instructions as you finish subsections
 \subsection{Overview}
-[Add a few paragraphs describing your project succinctly. What problem are you trying to solve, what is the purpose of your project? Why does your client want this project?]
+Our project is a multiplayer 5 Card Draw Poker web app. Players can sign up or play as a guest, join a table with other players or bots, and play full hands of 5 Card Draw with chips instead of real money. Admins can manage players, ads, and events to keep the game running.
 
 \subsection{Key Features}
-[At this point you should have a basic understanding of your client's needs. List out the key features of the software system the client wants you to build.]
-
-\subsection{Why this Project is Interesting}
-[Why did you decide this project was interesting enough to you to be a capstone project? What about this project is enticing? Why should anyone care?]
-
-\subsection{Areas of CS required}
-[What subfields of computer science seem most likely to be relevant to your project? A capstone must involve multiple.]
-
-\subsection{Potential Concerns and Questions}
-[Is there any aspect of this project that makes you unsure if it will work, either due to your own interests/background, or that you aren't sure if it fits the requirements? Are there questions you have about this project that you want instructor feedback about?]
-
-\subsection{Summary of Efforts to Find a Project}
-(Not necessary for 482) [Briefly list out when/how you've discussed with this client, and if you've discussed with other clients who either didn't work out or didn't respond. If you considered a different project and it didn't work out, why didn't it work out?] 
-
-[Most CS495 projects end here. The sections below are for CS482 and CS496 software projects].
-
-\subsection{Comparison to Draft}
-[For CS496 only, focus on highlighting the major differences between the draft proposal in CS495 and this one here. If there are no major differences, you can remove this subsection.]
+\begin{itemize}
+    \item Multiplayer 5 Card Draw with betting, drawing, and showdowns
+    \item Accounts, guest play, and chip balances
+    \item Creating and joining tables, with bots to fill empty seats
+    \item Live table chat and emotes
+    \item Cosmetic shop, daily rewards, ads, and a leaderboard
+    \item Admin tools for managing players, reports, ads, and events
+\end{itemize}
 
 \section{Requirements}
 
 \subsection{Non-Functional Requirements}
 Table~\ref{tab:nfr} presents the NFRs for this software project.
 
-\begin{table}[h!]
+\begin{table}[H]
 \centering
 \begin{tabular}{c l l p{8.5cm}}
 \hline
@@ -72,8 +62,9 @@ Table~\ref{tab:nfr} presents the NFRs for this software project.
 7 & Availability & Reliability & The site is hosted to be highly available for play at most times. \\ \hline
 8 & Mobile & Gameplay & The site and game are functional on mobile devices. \\ \hline
 10 & Sound & Design & System plays music and sound effects for game interactions and events. \\ \hline
+11 & Hidden Cards & Security & The server never sends a player any other player's cards until the showdown. \\ \hline
 \end{tabular}
-\caption{Non-Functional requirements}\label{tab:nfr}
+\caption{Non-Functional Requirements}\label{tab:nfr}
 \end{table}
 
 \subsection{Functional Requirements (User Stories)}
@@ -119,8 +110,25 @@ S29 & Advertisements & 1 & As a/an Admin, I want to create ads, so that players 
 
 
 \subsection{AI Analysis on Functional Requirements}
-[ After you receive your revised User Stories in CS482, or after your first delivery of Stories on CS496, you should use AI as a senior software engineer to help you find any missing or hidden requirements.]
-[You must provide which LLM you use, which prompt you used, and most importantly *reflect* on the results the LLM gave back. Just because the LLM suggested something, it does not mean it was a valid suggestion and that you should follow blindly. Use your knowledge and reason on which ones are reasonable to add to your requirements and which ones are not.]
+We used \textbf{Gemini 3.1 Pro} to look for any missing or hidden requirements. We gave it our user stories and NFRs along with this prompt:
+
+\begin{quote}
+\textit{``Act as a senior software engineer reviewing the requirements for a multiplayer 5 Card Draw poker web app. Here are our user stories and non-functional requirements. Find any missing or hidden non-functional requirements and explain why each one matters. Only suggest requirements that are realistic for a small student team to focus on within a semester, and avoid extremely vague or generic requirements that could apply to any web app. If our requirements already cover something, please do not suggest it again.''}
+\end{quote}
+
+It suggested three new NFRs:
+
+\begin{enumerate}
+  \item \textbf{Hidden Cards (Security):} The server never sends a player any other player's cards until the showdown, so a player can't cheat by looking at the network traffic.
+  \item \textbf{Reconnection (Reliability):} If a player disconnects in the middle of a hand, they can reconnect and get their seat and cards back.
+  \item \textbf{Real-Time Updates (Performance):} Every action at a table shows up for all players within 1 second.
+\end{enumerate}
+
+We decided to add Hidden Cards. Our server is already the source of truth for the game, and each player is sent their own view of the table, so this was something we were already doing but never wrote down as a requirement. It is also important for a card game, since being able to see other players' cards would ruin the game.
+
+We decided not to add Reconnection. Our running games live in memory on the server, so making them survive a disconnect would take a lot more work than it is worth for this project. We also already have turn timers, so a player who disconnects just times out instead of holding up the table.
+
+We also decided not to add Real-Time Updates. Socket.IO already sends updates to the table right away, and we have no way to guarantee a specific time on our hosting, so it would be a requirement we couldn't really test or promise.
 
 
 \section{System Design}
@@ -133,13 +141,22 @@ We will use the MVC architecture to structure this application. Two servers will
 \begin{figure}[H]
   \centering
   \includegraphics[width=\linewidth]{diagrams/game/bet.png}
-  \caption{Sequence diagram of a multiplayer betting turn in 5 Card Draw.}
+  \caption{Sequence Diagram of a Multiplayer Betting Turn in 5 Card Draw}
   \label{fig:gameplay-sequence}
 \end{figure}
 
 
-Figure~\ref{fig:gameplay-sequence} shows one multiplayer scenario. The player whose turn it is takes a betting action (call). The browser then sends the action to the server as an asynchronous HTTP request. The \textbf{GameController} validates the request and passes it to the \textbf{GameService}, which loads the game from the in-memory \textbf{GameDAO} and asks the \textbf{Betting} to apply it. The server is authoritative, so it rejects an action that is taken out of turn or not allowed, and the player sees the error. When an action is accepted, the new state is saved, and it ends the betting /textbf{Ender} scores the hand and pays out the pot. Every player recieves their own updated view of the table over socket.io (asynchronous messages), so no player is ever sent another player's cards. The loop repeats with the next player until the betting round is over. The database is not shown because a betting turn does not use it and the running game lives in memory on the server.
- 
+Figure~\ref{fig:gameplay-sequence} shows one multiplayer scenario. The player whose turn it is takes a betting action (call). The browser then sends the action to the server as an asynchronous HTTP request. The \textbf{GameController} validates the request and passes it to the \textbf{GameService}, which loads the game from the in-memory \textbf{GameDAO} and asks the \textbf{Betting} to apply it. The server is authoritative, so it rejects an action that is taken out of turn or not allowed, and the player sees the error. When an action is accepted, the new state is saved, and if it ends the betting, \textbf{Ender} scores the hand and pays out the pot. Every player receives their own updated view of the table over socket.io (asynchronous messages), so no player is ever sent another player's cards. The loop repeats with the next player until the betting round is over. The database is not shown because a betting turn does not use it and the running game lives in memory on the server.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{diagrams/game/class.png}
+  \caption{Simplified Class Diagram of the Gameplay Files}
+  \label{fig:gameplay-class}
+\end{figure}
+
+Figure~\ref{fig:gameplay-class} shows the main files responsible for gameplay. Our backend doesn't use classes, so each file is treated as a class. The \textbf{GameController} calls the \textbf{GameService}, which updates the game using the game logic files and saves it through the \textbf{GameDAO}. Every player then gets their new view through \textbf{SocketIO}.
+
 \subsection{Technology}
 For our programming language, we chose \textbf{TypeScript} for both the front and back end because of its strict type enforcement makes unit testing and error checking easier. For our front end, we will use \textbf{React} bootstrapped with \textbf{Next.js} (written in TypeScript) for our UI, which has built-in file-based routing. For our backend, we will use \textbf{Node.js} with \textbf{Express} and a \textbf{REST API} for accounts, friends, tables, and adverts compiled from typescript. 
 For real-time communication, we will use \textbf{Socket.IO} to manage live gameplay updates. Each poker table is a room, and Socket.IO’s built-in reconnection handles dropped players. It also comes shipped with its own TypeScript types. 
@@ -157,52 +174,12 @@ Each group member will add comments to clarify their code when appropriate. The 
 \subsection{Data}
 The database is built around players and the games they play. The user table is the center, and each user has a username, a chip balance, and a few things like a daily reward streak. Players sit at a table, which is a game room with a host, a buy-in, a max number of players, and betting rules. The \textbf{table\_players} table connects users to tables and tracks which seat they have and how many chips they brought. Each round of play at a table is saved in the match table, which stores the pot and who won. \textbf{match\_players} lists everyone in that match and how much they won or lost, and \textbf{match\_log} records every move they made, like bet, call, raise, fold, check, or draw, so a game can be replayed later. Around this core are the extras: friendship links two users together, \textbf{shop\_item} and \textbf{user\_inventory} let players buy and equip things with chips, advert and \textbf{ad\_claim} let players earn chips by watching ads, and event handles special bonuses. \textbf{chat\_message} stores table chat, \textbf{support\_ticket} stores help requests, and \textbf{balance\_log} keeps a history of every chip change so nothing gets lost.
 
-\begin{figure}[H]
+\begin{figure}[p]
   \centering
-  \makebox[\textwidth][c]{\includegraphics[width=0.6\textwidth]{database/ER Diagram Cropped.png}}
-  \caption{ER diagram of Database Schema}
+  \makebox[\textwidth][c]{\includegraphics[width=1.15\textwidth,height=0.92\textheight,keepaspectratio]{diagrams/database/er.png}}
+  \caption{ER Diagram of the Database Schema}
   \label{fig:ER}
 \end{figure}
-
-\begin{center}
-\small
-\renewcommand{\arraystretch}{1.3}
-\begin{tabular}{|l|p{0.65\textwidth}|}
-\hline
-\textbf{Table} & \textbf{Essential Columns} \\
-\hline
-\texttt{user} & \texttt{id, username, balance, role, current\_streak} \\
-\hline
-\texttt{friendship} & \texttt{id, sender\_id, receiver\_id, status} \\
-\hline
-\texttt{table} & \texttt{id, name, host\_id, max\_players, buy\_in, minimum\_bet, status} \\
-\hline
-\texttt{table\_players} & \texttt{table\_id, user\_id, seat\_number, stack} \\
-\hline
-\texttt{match} & \texttt{id, table\_id, match\_number, pot, winner\_id} \\
-\hline
-\texttt{match\_players} & \texttt{match\_id, seat\_number, user\_id, net\_result, hand\_rank} \\
-\hline
-\texttt{match\_log} & \texttt{id, match\_id, user\_id, action\_type, amount} \\
-\hline
-\texttt{shop\_item} & \texttt{id, name, cost, item\_type} \\
-\hline
-\texttt{user\_inventory} & \texttt{user\_id, item\_id, is\_equipped} \\
-\hline
-\texttt{advert} & \texttt{id, title, link\_url, active, reward\_amount} \\
-\hline
-\texttt{ad\_claim} & \texttt{id, user\_id, ad\_id, claimed\_at} \\
-\hline
-\texttt{event} & \texttt{id, name, multiplier, expires\_at} \\
-\hline
-\texttt{chat\_message} & \texttt{id, table\_id, user\_id, body} \\
-\hline
-\texttt{support\_ticket} & \texttt{id, user\_id, body, status} \\
-\hline
-\texttt{balance\_log} & \texttt{id, user\_id, delta, reason} \\
-\hline
-\end{tabular}
-\end{center}
 
 \subsection{UI Mocks}
 All pages will have a mature red theme. On the gameplay page, a red oval in the middle will act as the poker table. For players, the UI will include a login and sign up page, a page for joining and creating lobbies, the game room, a user profile, and, as a stretch goal, a shop page. For admins, the UI will include a login page, a settings page, a page for spectating rooms, an admin profile, a shop page, and a page for searching through players' profiles.
@@ -247,8 +224,9 @@ All pages will have a mature red theme. On the gameplay page, a red oval in the 
 \hline
 1 & 10/07 - 10/26 & S1 Game Initialization, S2 Game Betting, S3 Game Card Draw, S4 Game Ending, S6 Sign Up, S7 Sign In/Sign Out, S9 Guest Player, S12 Room Creation, S14 Room Joining & 16 & 16\\ \hline
 2 & 10/27 - 11/05 & S5 Bot Play, S10 View Balance, S11 View My History, S13 Room Settings, S15 Chat Feature, S17 Advertisements (Player), S25 View All Profiles, S29 Advertisements (Admin) & 20 & 20\\ \hline
+3 & 11/06 - 11/23 & S8 User Settings, S16 Contact Admin, S19 Daily Rewards, S21 Cosmetic Shop, S22 Promotional Event, S23 Remove Users, S24 Reset Password, S26 Modify Chips, S27 Adjust Volume, S18 Leaderboard, S20 Rank Badge, S28 Friends List & 21 & 21\\ \hline
 \hline
-\multicolumn{3}{r}{\bf Total: } &36 & 36 \\ \hline
+\multicolumn{3}{r}{\bf Total: } &57 & 57 \\ \hline
 \end{tabular}
 \caption{Iteration Planning for Incremental Deliveries}\label{tab:it-planning}
 \end{table}
@@ -356,55 +334,64 @@ It was also really cool to see our game take shape during this iteration. Before
 
 \subsection{Iteration/Sprint 3}
 \subsubsection{Planning}
-[Which stories did you plan for this iteration/sprint. Add the total points for this plan. You can also explain the reason behind your planning, and what major feature(s) your team is focusing on delivering by completing these stories. You may use a table for a summary display of the planning, but elaborate in text more detail in your focus and feature plan.]
+In this iteration, we focused on finishing up the admin tools and adding more things for players to do outside of playing a hand. The core features we wanted to work on were the cosmetic shop, user settings, daily rewards, and the rest of the admin side (contact admin, removing users, resetting passwords, modifying chips, and promotional events).
+
+Charles took Cosmetic Shop and Adjust Volume, Sean took User Settings, Daily Rewards, and Reset Password, Cyrus took Contact Admin, Promotional Event, Remove Users, and Modify Chips, and Heloisa took Leaderboard, Rank Badge, and Friends List, giving each member at least 5 story points.
+
+Overall, we planned on completing 21 story points between 4 members.
 
 \subsubsection{Work Done}
-[Which stories did you complete in this iteration/sprint. Which ones did you partially complete? Who worked on which story? You may elaborate in paragraph(s) to add more detail about the work done.]
+Charles completed Cosmetic Shop and Adjust Volume. Players can spend their chips on cosmetics in the shop and equip them. Charles also added sound effects and background music, along with volume controls.
+
+Sean completed User Settings, Daily Rewards, and Reset Password. Players can edit their profile, claim a daily reward that grows with their streak, and request a password reset from an admin.
+
+Cyrus completed Contact Admin, Promotional Event, Remove Users, and Modify Chips. Players can send reports to the admins, and admins can start chip multiplier events, ban players, and change a player's balance.
+
+Heloisa completed Leaderboard, Rank Badge, and Friends List. Players can see the top balance players, the top players get a badge, and players can add and remove friends.
 
 \subsubsection{Testing Coverage}
-[Testing is very important. Show your coverage here. Is this coverage good enough? Explain why you think so. Is it not good enough? Explain a plan to increase the coverage. You may also elaborate on why some artifacts do not undergo much testing. If the testing changed from the last iteration, explain the reasons.]
+The backend is at about \textbf{95.08}\% lines across \textbf{405} tests, and the frontend is at about \textbf{90.6}\% lines across \textbf{345} tests. Like last sprint, every new feature came with its own tests.
+
+Since this was our final sprint, we are happy to finish with both the frontend and backend above 90\% lines, which is well above the 80\% we set in our coding standards.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.49\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{coverage/sprint-3/frontend-1.png}\par
+    {\color{gray}\large$\vdots$}\par\vspace{5pt}
+    \includegraphics[width=\linewidth]{coverage/sprint-3/frontend-2.png}
+    \caption{Frontend}
+    \label{fig:cov3-frontend}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.49\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{coverage/sprint-3/backend-1.png}\par
+    {\color{gray}\large$\vdots$}\par\vspace{5pt}
+    \includegraphics[width=\linewidth]{coverage/sprint-3/backend-2.png}
+    \caption{Backend}
+    \label{fig:cov3-backend}
+  \end{subfigure}
+  \caption{Sprint 3 Test Coverage}
+  \label{fig:cov3}
+\end{figure}
 
 \subsubsection{Retrospective \& Reflection}
-[What were the pitfalls, challenges, and issues you had in this iteration? How can you address them to improve the process in the next iteration? Did anything not go according to plan? Why so and how to avoid the same mistake? Write a personal reflection on what you learned in this iteration (even if a small technical thing like Database storage).]
-
-\subsection{Iteration/Sprint 4}
-[CS496 has 5 sprints. CS482 only has only 3 sprints (remove Iterations 4 and 5 from this doc if you are writing a doc for 482]
-
-\subsubsection{Planning}
-[Which stories did you plan for this iteration/sprint. Add the total points for this plan. You can also explain the reason behind your planning, and what major feature(s) your team is focusing on delivering by completing these stories. You may use a table for a summary display of the planning, but elaborate in text more detail in your focus and feature plan.]
-
-\subsubsection{Work Done}
-[Which stories did you complete in this iteration/sprint. Which ones did you partially complete? Who worked on which story? You may elaborate in paragraph(s) to add more detail about the work done.]
-
-\subsubsection{Testing Coverage}
-[Testing is very important. Show your coverage here. Is this coverage good enough? Explain why you think so. Is it not good enough? Explain a plan to increase the coverage. You may also elaborate on why some artifacts do not undergo much testing. If the testing changed from the last iteration, explain the reasons.]
-
-\subsubsection{Retrospective \& Reflection}
-[What were the pitfalls, challenges, and issues you had in this iteration? How can you address them to improve the process in the next iteration? Did anything not go according to plan? Why so and how to avoid the same mistake? Write a personal reflection on what you learned in this iteration (even if a small technical thing like Database storage).]
-
-\subsection{Iteration/Sprint 5}
-\subsubsection{Planning}
-[Which stories did you plan for this iteration/sprint. Add the total points for this plan. You can also explain the reason behind your planning, and what major feature(s) your team is focusing on delivering by completing these stories. You may use a table for a summary display of the planning, but elaborate in text more detail in your focus and feature plan.]
-
-\subsubsection{Work Done}
-[Which stories did you complete in this iteration/sprint. Which ones did you partially complete? Who worked on which story? You may elaborate in paragraph(s) to add more detail about the work done.]
-
-\subsubsection{Testing Coverage}
-[Testing is very important. Show your coverage here. Is this coverage good enough? Explain why you think so. Is it not good enough? Explain a plan to increase the coverage. You may also elaborate on why some artifacts do not undergo much testing. If the testing changed from the last iteration, explain the reasons.]
-
-\subsubsection{Retrospective \& Reflection}
-[What were the pitfalls, challenges, and issues you had in this iteration? How can you address them to improve the process in the next iteration? Did anything not go according to plan? Why so and how to avoid the same mistake? Write a personal reflection on what you learned in this iteration (even if a small technical thing like Database storage).]
+One issue this sprint was that a lot of our work got merged at the very end of the sprint. Since many of the features touched the same files, like the user and admin pages, merging them together caused a lot of missing imports and small fixes that we had to work through before everything was working again.
 
 \section{Final Remarks}
 
 \subsection{Overall Progress}
-[Have you completed everything? If so, present evidence on how you brought value to your client, and the overall client satisfaction. Otherwise, estimate how much progress you done and how long it would take to finish this project. Be concrete about your progress, you know how many story points your software is, how many points you completed (this shows your progress). You also how many points your team delivers at each iteration, therefore you can estimate how many more iterations it would take to finish the leftover points (show the math).]
+We completed everything we planned. Our user stories add up to 57 story points, and we completed 16 points in Sprint 1, 20 points in Sprint 2, and 21 points in Sprint 3, for a total of $16 + 20 + 21 = 57$ points. That is all 29 of our stories, so there are no leftover points. On average we delivered $57 / 3 = 19$ points per sprint, and our points went up each sprint as we got more comfortable with the project.
+
+The base game, rooms, and accounts from Sprint 1 gave us something to build on, Sprint 2 added the features that make the game more fun to play, like bots and chat, and Sprint 3 finished the admin tools and the extras like the shop, daily rewards, and the leaderboard. Players can now sign up, join a table, play a full hand of 5 Card Draw against other players or bots, and spend their chips, and admins have the tools they need to manage players and keep the game running.
 
 \subsection{Project Reflection}
-[Your personal reflection on the project. What lessons did you learned. What would you have done differently? How can you do better work in future projects? You may write this as a team or per person (or both --- if all your iterations were team reflections, then it would be better to write individual reflections here)]
+The biggest lesson we learned was how important it is to set up a shared structure before everyone starts working on their own features. In Sprint 1 we had no foundation to build on, which led to a lot of duplicate functionality and messy merges. Once we had the base of the project in place, it was much easier for each of us to add our features on top of it.
 
-\section*{Appendix}
-[Appendix section if needed]
+We also learned that merging often matters. In Sprint 2 some of our work overlapped in the same files, and in Sprint 3 a lot of our work got merged at the very end of the sprint, which caused a lot of missing imports and small fixes. If we did this project again, we would merge smaller pieces of work into develop more often instead of waiting until the end of the sprint.
+
+On the technical side, most of us had little to no experience building interfaces or connecting a frontend to a backend before this project. Along the way we learned a lot about TypeScript, how to use Socket.IO for real-time features like the game and chat, and how to follow MVC properly by keeping each layer separate with its own responsibilities. Writing tests for each feature as we went also made it a lot easier to make changes later without breaking things. In future projects, we would plan out the shared parts of the project first, merge more often, and keep writing tests alongside our features.
 
 
 \end{document}

@@ -1,0 +1,107 @@
+vars: {
+  d2-config: {
+    sketch: true
+    layout-engine: elk
+  }
+}
+direction: down
+
+GameController: {
+  shape: class
+  "actionController()": void
+  "drawController()": void
+  "againController()": void
+}
+
+SocketIO: {
+  shape: class
+  "sendViews(tableId)": void
+}
+
+GameService: {
+  shape: class
+  "startGame()": GameState
+  "takeAction()": Result
+  "drawCards()": Result
+  "playBot()": GameState
+  "nextHand()": "PlayerId[]"
+  "getTableView()": PlayerView
+}
+
+Game Logic: {
+  Grid: {
+    label: ""
+    style.fill: transparent
+    style.stroke: transparent
+    grid-columns: 2
+    grid-gap: 40
+
+    Dealer: {
+      shape: class
+      "createGame()": GameState
+      "startHand()": Result
+    }
+    Betting: {
+      shape: class
+      "getLegalActions()": "LegalAction[]"
+      "applyAction()": Result
+    }
+    Drawer: {
+      shape: class
+      "applyDraw()": Result
+    }
+    Ender: {
+      shape: class
+      "scoreHands()": void
+    }
+    Bot: {
+      shape: class
+      "botBet()": PlayerAction
+      "botDiscard()": "number[]"
+    }
+    Turn: {
+      shape: class
+      "isPlayersTurn()": boolean
+      "advanceTurn()": GameState
+    }
+  }
+}
+
+Data: {
+  Grid: {
+    label: ""
+    style.fill: transparent
+    style.stroke: transparent
+    grid-columns: 1
+    grid-gap: 40
+
+    GameDAO: {
+      shape: class
+      "save(game)": void
+      "get(gameId)": GameState
+      "findByTable(tableId)": GameState
+    }
+    GameState: {
+      shape: class
+      phase: Phase
+      players: "PlayerState[]"
+      deck: "Card[]"
+      pot: number
+      round: BettingRound
+      winners: "PlayerId[]"
+    }
+  }
+}
+
+GameController -> GameService
+GameService -> Data
+GameService -> Spacer: {style.opacity: 0}
+GameService -> Game Logic
+GameController -> SocketIO
+
+Spacer: {
+  label: ""
+  width: 40
+  height: 10
+  style.opacity: 0
+}
